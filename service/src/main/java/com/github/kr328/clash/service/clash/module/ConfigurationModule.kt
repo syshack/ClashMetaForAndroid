@@ -27,6 +27,7 @@ class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadExc
         }
 
         var loaded: UUID? = null
+        var loadedOnce = false
 
         reload.trySend(Unit)
 
@@ -68,8 +69,15 @@ class ConfigurationModule(service: Service) : Module<ConfigurationModule.LoadExc
                 service.sendProfileLoaded(current)
 
                 Log.d("Profile ${active.name} loaded")
+                loadedOnce = true
             } catch (e: Exception) {
-                return enqueueEvent(LoadException(e.message ?: "Unknown"))
+                val message = e.message ?: "Unknown"
+
+                if (!loadedOnce) {
+                    return enqueueEvent(LoadException(message))
+                }
+
+                Log.w("Profile reload failed, keep current runtime: $message", e)
             }
         }
     }
