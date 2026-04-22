@@ -52,16 +52,50 @@ func (s *sortableProxyList) Swap(i, j int) {
 	s.list[i], s.list[j] = s.list[j], s.list[i]
 }
 
-func QueryProxyGroupNames(excludeNotSelectable bool) []string {
+func QueryProxyGroupNames(excludeNotSelectable bool) (result []string) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Errorln("Query group names panic: %v", r)
+			result = []string{}
+		}
+	}()
+
 	mode := tunnel.Mode()
 
 	if mode == tunnel.Direct {
 		return []string{}
 	}
 
-	global := tunnel.Proxies()["GLOBAL"].Adapter().(outboundgroup.ProxyGroup)
-	proxies := global.Providers()[0].Proxies()
-	result := make([]string, 0, len(proxies)+1)
+	globalProxy, ok := tunnel.Proxies()["GLOBAL"]
+	if !ok || globalProxy == nil {
+		log.Warnln("Query group names: GLOBAL not found")
+		return []string{}
+	}
+
+	global, ok := globalProxy.Adapter().(outboundgroup.ProxyGroup)
+	if !ok {
+		log.Warnln("Query group names: GLOBAL has invalid type %s", globalProxy.Type().String())
+		return []string{}
+	}
+
+	providers := global.Providers()
+	if len(providers) == 0 {
+		log.Warnln("Query group names: GLOBAL has no provider")
+		if mode == tunnel.Global {
+			return []string{"GLOBAL"}
+		}
+		return []string{}
+	}
+	if providers[0] == nil {
+		log.Warnln("Query group names: GLOBAL provider[0] is nil")
+		if mode == tunnel.Global {
+			return []string{"GLOBAL"}
+		}
+		return []string{}
+	}
+
+	proxies := providers[0].Proxies()
+	result = make([]string, 0, len(proxies)+1)
 
 	if mode == tunnel.Global {
 		result = append(result, "GLOBAL")
@@ -81,7 +115,14 @@ func QueryProxyGroupNames(excludeNotSelectable bool) []string {
 	return result
 }
 
-func QueryProxyGroup(name string, sortMode SortMode, uiSubtitlePattern *regexp2.Regexp) *ProxyGroup {
+func QueryProxyGroup(name string, sortMode SortMode, uiSubtitlePattern *regexp2.Regexp) (result *ProxyGroup) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Errorln("Query group `%s` panic: %v", name, r)
+			result = nil
+		}
+	}()
+
 	p := tunnel.Proxies()[name]
 
 	if p == nil {
@@ -123,14 +164,23 @@ func QueryProxyGroup(name string, sortMode SortMode, uiSubtitlePattern *regexp2.
 	default:
 	}
 
-	return &ProxyGroup{
+	result = &ProxyGroup{
 		Type:    g.Type().String(),
 		Now:     g.Now(),
 		Proxies: proxies,
 	}
+
+	return result
 }
 
-func PatchSelector(selector, name string) bool {
+func PatchSelector(selector, name string) (okResult bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Errorln("Patch selector `%s` panic: %v", selector, r)
+			okResult = false
+		}
+	}()
+
 	p := tunnel.Proxies()[selector]
 
 	if p == nil {
@@ -161,13 +211,18 @@ func PatchSelector(selector, name string) bool {
 
 	closeConnByGroup(selector)
 
-	return true
+	okResult = true
+	return okResult
 }
 
 func convertProxies(proxies []C.Proxy, uiSubtitlePattern *regexp2.Regexp) []*Proxy {
 	result := make([]*Proxy, 0, 128)
 
 	for _, p := range proxies {
+		if p == nil {
+			continue
+		}
+
 		name := p.Name()
 		title := name
 		subtitle := p.Type().String()
@@ -205,7 +260,15 @@ func collectProviders(providers []provider.ProxyProvider, uiSubtitlePattern *reg
 	result := make([]*Proxy, 0, 128)
 
 	for _, p := range providers {
+		if p == nil {
+			continue
+		}
+
 		for _, px := range p.Proxies() {
+			if px == nil {
+				continue
+			}
+
 			name := px.Name()
 			title := name
 			subtitle := px.Type().String()
