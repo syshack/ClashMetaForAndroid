@@ -1,5 +1,6 @@
 package com.github.kr328.clash
 
+import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.common.util.intent
 import com.github.kr328.clash.core.Clash
 import com.github.kr328.clash.core.model.Proxy
@@ -14,8 +15,18 @@ import kotlinx.coroutines.sync.withPermit
 
 class ProxyActivity : BaseActivity<ProxyDesign>() {
     override suspend fun main() {
-        val mode = withClash { queryOverride(Clash.OverrideSlot.Session).mode }
-        val names = withClash { queryProxyGroupNames(uiStore.proxyExcludeNotSelectable) }
+        val mode = try {
+            withClash { queryOverride(Clash.OverrideSlot.Session).mode }
+        } catch (e: Exception) {
+            Log.e("Query override failed: ${e.message}", e)
+            null
+        } ?: com.github.kr328.clash.design.model.TunnelState.Mode.Proxy
+        val names = try {
+            withClash { queryProxyGroupNames(uiStore.proxyExcludeNotSelectable) }
+        } catch (e: Exception) {
+            Log.e("Query names failed: ${e.message}", e)
+            emptyList()
+        }
         val states = List(names.size) { ProxyState("?") }
         val unorderedStates = names.indices.map { names[it] to states[it] }.toMap()
         val reloadLock = Semaphore(10)
@@ -62,7 +73,7 @@ class ProxyActivity : BaseActivity<ProxyDesign>() {
                             }
                         }
                         is ProxyDesign.Request.Reload -> {
-                            launch {
+                            try {
                                 val group = reloadLock.withPermit {
                                     withClash {
                                         queryProxyGroup(names[it.index], uiStore.proxySort)
@@ -79,6 +90,8 @@ class ProxyActivity : BaseActivity<ProxyDesign>() {
                                     state,
                                     unorderedStates
                                 )
+                            } catch (e: Exception) {
+                                Log.e("Reload group failed: ${e.message}", e)
                             }
                         }
                         is ProxyDesign.Request.Select -> {
