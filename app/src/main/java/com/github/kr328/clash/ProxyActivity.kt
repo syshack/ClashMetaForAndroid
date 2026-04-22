@@ -20,7 +20,7 @@ class ProxyActivity : BaseActivity<ProxyDesign>() {
         } catch (e: Exception) {
             Log.e("Query override failed: ${e.message}", e)
             null
-        } ?: com.github.kr328.clash.design.model.TunnelState.Mode.Proxy
+        } ?: com.github.kr328.clash.core.model.TunnelState.Mode.Rule
         val names = try {
             withClash { queryProxyGroupNames(uiStore.proxyExcludeNotSelectable) }
         } catch (e: Exception) {
