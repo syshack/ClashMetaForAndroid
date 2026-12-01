@@ -20,9 +20,9 @@ dns:
 proxies:
   - name: CF-Primary
     type: cf
-    server: 132.226.225.32
+    server: YOUR_SERVER_IP
     port: 8443
-    secret: whoami
+    secret: YOUR_SECRET
     open_timeout_ms: 20000
     reconnect_initial_backoff_ms: 500
     reconnect_max_backoff_ms: 8000
