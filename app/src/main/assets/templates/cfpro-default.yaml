@@ -8,11 +8,17 @@ dns:
   enable: true
   ipv6: false
   enhanced-mode: fake-ip
+  fake-ip-filter:
+    - "*.lan"
+    - "*.local"
+    - "+.ts.net"
   nameserver:
     - system://
     - 223.5.5.5
     - 119.29.29.29
     - 1.1.1.1
+  nameserver-policy:
+    "+.ts.net": "tailscale://Tailscale"
   fallback:
     - 8.8.8.8
     - 1.0.0.1
@@ -32,6 +38,19 @@ proxies:
     flush_batch_bytes: 65536
     read_buf_size: 65536
 
+  - name: Tailscale
+    type: tailscale
+    hostname: cfpro-android
+    auth-key: ""
+    # control-url: https://controlplane.tailscale.com
+    state-dir: ./tailscale
+    ephemeral: false
+    udp: true
+    accept-routes: true
+    # exit-node: 100.64.0.1
+    # exit-node-allow-lan-access: true
+    # dialer-proxy: CF-Primary
+
 proxy-groups:
   - name: PROXY
     type: select
@@ -39,11 +58,19 @@ proxy-groups:
       - CF-Primary
       - DIRECT
 
+  - name: TAILSCALE
+    type: select
+    proxies:
+      - Tailscale
+      - DIRECT
+
   - name: GLOBAL
     type: select
     proxies:
       - PROXY
+      - TAILSCALE
       - CF-Primary
+      - Tailscale
       - DIRECT
 
   - name: FINAL
@@ -53,6 +80,8 @@ proxy-groups:
       - DIRECT
 
 rules:
+  - IP-CIDR,100.64.0.0/10,TAILSCALE,no-resolve
+  - DOMAIN-SUFFIX,ts.net,TAILSCALE
   - DOMAIN-SUFFIX,local,DIRECT
   - DOMAIN-SUFFIX,lan,DIRECT
   - DOMAIN-KEYWORD,ntp,DIRECT

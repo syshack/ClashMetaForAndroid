@@ -1,6 +1,7 @@
 package com.github.kr328.clash.service
 
 import android.content.Context
+import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.service.data.Database
 import com.github.kr328.clash.service.data.ImportedDao
 import com.github.kr328.clash.service.data.Pending
@@ -25,12 +26,12 @@ class ProfileManager(private val context: Context) : IProfileManager,
     CoroutineScope by CoroutineScope(Dispatchers.IO) {
     private val store = ServiceStore(context)
 
-    init {
-        launch {
-            Database.database //.init
+    private val initJob = launch {
+        Database.database //.init
 
-            ProfileReceiver.rescheduleAll(context)
-        }
+        seedDefaultProfileIfNeeded()
+
+        ProfileReceiver.rescheduleAll(context)
     }
 
     override suspend fun create(type: Profile.Type, name: String, source: String, ageSecretKey: String?): UUID {
@@ -154,6 +155,8 @@ class ProfileManager(private val context: Context) : IProfileManager,
     }
 
     override suspend fun queryAll(): List<Profile> {
+        initJob.join()
+
         val uuids = withContext(Dispatchers.IO) {
             (ImportedDao().queryAllUUIDs() + PendingDao().queryAllUUIDs()).distinct()
         }
@@ -162,6 +165,8 @@ class ProfileManager(private val context: Context) : IProfileManager,
     }
 
     override suspend fun queryActive(): Profile? {
+        initJob.join()
+
         val active = store.activeProfile ?: return null
 
         return if (ImportedDao().exists(active)) {
@@ -233,5 +238,43 @@ class ProfileManager(private val context: Context) : IProfileManager,
         } else {
             ProfileReceiver.scheduleNext(context, imported)
         }
+    }
+
+    private suspend fun seedDefaultProfileIfNeeded() {
+        if (store.defaultProfileSeeded) {
+            return
+        }
+
+        try {
+            val hasProfiles = ImportedDao().queryAllUUIDs().isNotEmpty() ||
+                PendingDao().queryAllUUIDs().isNotEmpty()
+            if (hasProfiles) {
+                store.defaultProfileSeeded = true
+                return
+            }
+
+            val templateBytes = runCatching {
+                context.assets.open(DEFAULT_TEMPLATE_ASSET).use { it.readBytes() }
+            }.getOrNull() ?: return
+
+            val uuid = create(Profile.Type.File, DEFAULT_PROFILE_NAME, "", null)
+            try {
+                context.pendingDir.resolve(uuid.toString()).resolve("config.yaml").writeBytes(templateBytes)
+                ProfileProcessor.apply(context, uuid, null)
+                ProfileProcessor.active(context, uuid)
+                store.defaultProfileSeeded = true
+                Log.i("Seeded default profile from $DEFAULT_TEMPLATE_ASSET")
+            } catch (e: Exception) {
+                runCatching { ProfileProcessor.release(context, uuid) }
+                throw e
+            }
+        } catch (e: Exception) {
+            Log.w("Seed default profile failed: ${e.message}", e)
+        }
+    }
+
+    companion object {
+        private const val DEFAULT_TEMPLATE_ASSET = "templates/cfpro-default.yaml"
+        private const val DEFAULT_PROFILE_NAME = "CFPro Default"
     }
 }

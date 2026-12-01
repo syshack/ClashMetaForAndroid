@@ -65,4 +65,9 @@ class ServiceStore(context: Context) {
         key = "dynamic_notification",
         defaultValue = true
     )
+
+    var defaultProfileSeeded by store.boolean(
+        key = "default_profile_seeded",
+        defaultValue = false
+    )
 }

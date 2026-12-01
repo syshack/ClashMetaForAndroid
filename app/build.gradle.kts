@@ -68,5 +68,10 @@ afterEvaluate {
 }
 
 tasks.getByName("clean", type = Delete::class) {
-    delete(file(geoFilesDownloadDir))
+    delete(
+        file("$geoFilesDownloadDir/geoip.metadb"),
+        file("$geoFilesDownloadDir/geosite.dat"),
+        file("$geoFilesDownloadDir/ASN.mmdb"),
+        file("$geoFilesDownloadDir/BundleMRS.7z"),
+    )
 }
