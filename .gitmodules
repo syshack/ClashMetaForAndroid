@@ -1,4 +1,4 @@
 [submodule "clash-foss"]
 	path = core/src/foss/golang/clash
 	url = https://github.com/syshack/mihomo.git
-	branch = feat/cf-on-v1.19.24
+	branch = feat/cf-on-v1.19.34
