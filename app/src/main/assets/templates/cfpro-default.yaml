@@ -12,11 +12,26 @@ dns:
     - "*.lan"
     - "*.local"
     - "+.ts.net"
+    - "time.*.com"
+    - "ntp.*.com"
+    - "+.weixin.qq.com"
+    - "+.wechat.com"
+    - "+.qpic.cn"
+    - "+.tenpay.com"
+    - "+.xiaomi.com"
+    - "+.mi.com"
+    - "+.hicloud.com"
+    - "+.dbankcloud.com"
+    - "+.dbankcloud.cn"
+    - "+.heytapmobile.com"
+    - "+.heytappush.com"
+    - "+.vivo.com.cn"
+    - "+.hihonorcloud.com"
+    - "+.meizu.com"
   nameserver:
     - system://
     - 223.5.5.5
     - 119.29.29.29
-    - 1.1.1.1
   nameserver-policy:
     "+.ts.net": "tailscale://Tailscale"
   fallback:
@@ -91,6 +106,8 @@ rules:
   - DOMAIN-SUFFIX,icloud.com,DIRECT
   - DOMAIN-SUFFIX,wechat.com,DIRECT
   - DOMAIN-SUFFIX,qq.com,DIRECT
+  - DOMAIN-SUFFIX,qpic.cn,DIRECT
+  - DOMAIN-SUFFIX,tenpay.com,DIRECT
   - DOMAIN-SUFFIX,taobao.com,DIRECT
   - DOMAIN-SUFFIX,tmall.com,DIRECT
   - DOMAIN-SUFFIX,jd.com,DIRECT
@@ -109,9 +126,16 @@ rules:
   - DOMAIN-SUFFIX,xiaohongshu.com,DIRECT
   - DOMAIN-SUFFIX,zhihu.com,DIRECT
   - DOMAIN-SUFFIX,mi.com,DIRECT
+  - DOMAIN-SUFFIX,xiaomi.com,DIRECT
   - DOMAIN-SUFFIX,huawei.com,DIRECT
+  - DOMAIN-SUFFIX,hicloud.com,DIRECT
+  - DOMAIN-SUFFIX,dbankcloud.com,DIRECT
   - DOMAIN-SUFFIX,oppo.com,DIRECT
+  - DOMAIN-SUFFIX,heytapmobile.com,DIRECT
+  - DOMAIN-SUFFIX,heytappush.com,DIRECT
   - DOMAIN-SUFFIX,vivo.com,DIRECT
+  - DOMAIN-SUFFIX,hihonorcloud.com,DIRECT
+  - DOMAIN-SUFFIX,meizu.com,DIRECT
   - DOMAIN-SUFFIX,bytedance.com,DIRECT
   - DOMAIN-SUFFIX,alicdn.com,DIRECT
   - DOMAIN-SUFFIX,bdstatic.com,DIRECT
