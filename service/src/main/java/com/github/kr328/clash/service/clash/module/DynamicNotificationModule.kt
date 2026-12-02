@@ -42,10 +42,21 @@ class DynamicNotificationModule(service: Service) : Module<Unit>(service) {
         )
 
     private val notificationManager = NotificationManagerCompat.from(service)
+    private var lastNow: Long = -1L
+    private var lastTotal: Long = -1L
+    private var forceUpdate: Boolean = true
 
     private fun update() {
         val now = Clash.queryTrafficNow()
         val total = Clash.queryTrafficTotal()
+
+        if (!forceUpdate && now == lastNow && total == lastTotal) {
+            return
+        }
+
+        lastNow = now
+        lastTotal = total
+        forceUpdate = false
 
         val uploading = now.trafficUpload()
         val downloading = now.trafficDownload()
@@ -96,6 +107,10 @@ class DynamicNotificationModule(service: Service) : Module<Unit>(service) {
                 }
                 profileLoaded.onReceive {
                     builder.setContentTitle(StatusProvider.currentProfile ?: "Not selected")
+                    forceUpdate = true
+                    if (shouldUpdate) {
+                        update()
+                    }
                 }
                 if (shouldUpdate) {
                     ticker.onReceive {
